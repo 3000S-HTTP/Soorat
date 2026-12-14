@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   ANCHORS,
+  LEGACY_STORAGE_KEY,
   STORAGE_KEY,
   assetsFor,
   findAsset,
+  toPortrait,
   visibleCategories,
 } from "./catalog";
 import type { AccessLevel } from "./types";
@@ -122,44 +124,97 @@ function reducer(state: EditorState, action: Action): EditorState {
   }
 }
 
+type StoredState = {
+  features?: Record<string, Partial<Feature> | null>;
+  selectedCategory?: string;
+  selectedFeature?: string | null;
+  gridEnabled?: boolean;
+};
+
+function readStored(key: string): StoredState | null {
+  const raw = JSON.parse(localStorage.getItem(key) ?? "null");
+  if (!raw || typeof raw !== "object" || !raw.features) return null;
+  return raw as StoredState;
+}
+
+/**
+ * Rebuild the feature map from stored state.
+ *
+ * `migrate` translates a saved reference-canvas composition (1000x1000) onto the
+ * SOORAT portrait canvas, preserving each part's offset from its anchor so the
+ * saved face keeps its proportions. Unknown categories/parts are dropped.
+ */
+function normaliseFeatures(
+  raw: StoredState,
+  access: AccessLevel,
+  migrate: boolean,
+): Partial<Record<CategoryKey, Feature>> {
+  const features: Partial<Record<CategoryKey, Feature>> = {};
+  for (const [key, value] of Object.entries(raw.features ?? {})) {
+    if (!value) continue;
+    const category = key as CategoryKey;
+    if (!ANCHORS[category]) continue;
+    // Legacy demo state referenced a glasses part that no longer exists.
+    const assetId =
+      category === "glasses" && value.assetId === "002" ? "001" : value.assetId;
+    if (!assetId) continue;
+    const asset = findAsset(category, assetId, access);
+    if (!asset) continue;
+
+    const anchor = ANCHORS[category];
+    const num = (v: unknown, fallback: number) =>
+      typeof v === "number" && Number.isFinite(v) ? v : fallback;
+
+    let x = num(value.x, anchor.x);
+    let y = num(value.y, anchor.y);
+    if (migrate) {
+      const p = toPortrait(x, y);
+      x = p.x;
+      y = p.y;
+    }
+
+    features[category] = {
+      category,
+      assetId: asset.id,
+      src: asset.src,
+      x,
+      y,
+      scale: num(value.scale, 1),
+      scaleX: num(value.scaleX, 1),
+      scaleY: num(value.scaleY, 1),
+      opacity: num(value.opacity, 1),
+    };
+  }
+  return features;
+}
+
+function fromStored(
+  raw: StoredState,
+  access: AccessLevel,
+  migrate: boolean,
+): EditorState {
+  const fallback = emptyState(access);
+  const features = normaliseFeatures(raw, access, migrate);
+  const selectedCategory = assetsFor(raw.selectedCategory as CategoryKey, access).length
+    ? (raw.selectedCategory as CategoryKey)
+    : fallback.selectedCategory;
+  return {
+    features,
+    selectedCategory,
+    selectedFeature: features[selectedCategory] ? selectedCategory : null,
+    gridEnabled: raw.gridEnabled !== false,
+  };
+}
+
 function hydrate(access: AccessLevel): EditorState {
   const fallback = emptyState(access);
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-    if (!raw?.features) return fallback;
-
-    const features: Partial<Record<CategoryKey, Feature>> = {};
-    for (const [key, value] of Object.entries(raw.features)) {
-      if (!value) continue;
-      const category = key as CategoryKey;
-      // Legacy demo state referenced a glasses part that no longer exists.
-      const assetId =
-        category === "glasses" && (value as Feature).assetId === "002"
-          ? "001"
-          : (value as Feature).assetId;
-      const asset = findAsset(category, assetId, access);
-      if (!asset) continue;
-      const v = value as Feature;
-      features[category] = {
-        ...v,
-        assetId: asset.id,
-        src: asset.src,
-        category,
-        scaleX: v.scaleX ?? 1,
-        scaleY: v.scaleY ?? 1,
-      };
-    }
-
-    const selectedCategory = assetsFor(raw.selectedCategory, access).length
-      ? (raw.selectedCategory as CategoryKey)
-      : fallback.selectedCategory;
-
-    return {
-      features,
-      selectedCategory,
-      selectedFeature: features[selectedCategory] ? selectedCategory : null,
-      gridEnabled: raw.gridEnabled !== false,
-    };
+    const current = readStored(STORAGE_KEY);
+    if (current) return fromStored(current, access, false);
+    // One-time migration from the reference build's saved composition.
+    const legacy = readStored(LEGACY_STORAGE_KEY);
+    if (legacy) return fromStored(legacy, access, true);
+    return fallback;
   } catch {
     try {
       localStorage.removeItem(STORAGE_KEY);

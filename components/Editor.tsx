@@ -6,8 +6,20 @@ import AdjustmentPanel from "./AdjustmentPanel";
 import CategoryLibrary from "./CategoryLibrary";
 import ClearCanvasDialog from "./ClearCanvasDialog";
 import FeaturePanel from "./FeaturePanel";
+import IdCardDialog from "./IdCardDialog";
+import SooratMark from "./SooratMark";
 import type { CompositeCanvasHandle } from "./CompositeCanvas";
-import { assetsFor, visibleCategories, type CategoryKey } from "@/lib/catalog";
+import {
+  ACCESS_KEY,
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  LEGACY_ACCESS_KEY,
+  LEGACY_LOCALE_KEY,
+  LOCALE_KEY,
+  assetsFor,
+  visibleCategories,
+  type CategoryKey,
+} from "@/lib/catalog";
 import { LOCALES, dictionary } from "@/lib/i18n";
 import { useEditorState } from "@/lib/useEditorState";
 import type { AccessLevel, Locale } from "@/lib/types";
@@ -18,24 +30,25 @@ const CompositeCanvas = dynamic(() => import("./CompositeCanvas"), {
   loading: () => <div className="canvas-panel" />,
 });
 
-const LOCALE_KEY = "face-witness-locale";
-const ACCESS_KEY = "face-witness-access";
-
 export default function Editor() {
   const [locale, setLocale] = useState<Locale>("en");
   const [access, setAccess] = useState<AccessLevel>("full");
   const [panel, setPanel] = useState<"library" | "adjustments">("library");
   const [clearOpen, setClearOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
+  const [portrait, setPortrait] = useState<HTMLCanvasElement | null>(null);
   const canvasApi = useRef<CompositeCanvasHandle | null>(null);
 
   useEffect(() => {
     try {
       const url = new URL(window.location.href);
-      const lang = url.searchParams.get("lang");
-      const stored = localStorage.getItem(LOCALE_KEY);
-      const next = (lang ?? stored) as Locale | null;
-      if (next && LOCALES.some((l) => l.id === next)) setLocale(next);
-      const storedAccess = localStorage.getItem(ACCESS_KEY) as AccessLevel | null;
+      const lang =
+        url.searchParams.get("lang") ??
+        localStorage.getItem(LOCALE_KEY) ??
+        localStorage.getItem(LEGACY_LOCALE_KEY);
+      if (lang && LOCALES.some((l) => l.id === lang)) setLocale(lang as Locale);
+      const storedAccess =
+        localStorage.getItem(ACCESS_KEY) ?? localStorage.getItem(LEGACY_ACCESS_KEY);
       if (storedAccess === "demo" || storedAccess === "full") setAccess(storedAccess);
     } catch {
       /* ignore */
@@ -99,13 +112,21 @@ export default function Editor() {
     [state.selectedFeature, updateFeature],
   );
 
+  const openIdCard = useCallback(() => {
+    // Freeze the current composite as the card photograph.
+    setPortrait(canvasApi.current?.capturePortrait() ?? null);
+    setCardOpen(true);
+  }, []);
+
   return (
     <main className="editor-page">
       <div className="editor-shell">
         <div className="editor-titlebar">
           <div className="editor-app-title">
-            <span className="editor-app-icon">FW</span>
-            <b>FACE WITNESS - COMPOSITE STUDIO</b>
+            <span className="editor-app-icon">
+              <SooratMark />
+            </span>
+            <b>SOORAT</b>
           </div>
           <div className="editor-title-actions">
             <div className="language-switch" role="group" aria-label="Language">
@@ -152,6 +173,18 @@ export default function Editor() {
               <i />
             </span>
             <b>{t.save}</b>
+          </button>
+          <button
+            type="button"
+            className="idcard-button"
+            onClick={openIdCard}
+            aria-label={t.idCard}
+            title={t.idCard}
+          >
+            <span className="idcard-button-icon" aria-hidden="true">
+              <SooratMark eyeColor="silver" />
+            </span>
+            <b>{t.idCard}</b>
           </button>
           <button
             type="button"
@@ -242,7 +275,9 @@ export default function Editor() {
           <span>
             {t.grid}: {state.gridEnabled ? t.on : t.off}
           </span>
-          <span>{t.canvas}: 1000x1000</span>
+          <span>
+            {t.canvas}: {CANVAS_WIDTH}x{CANVAS_HEIGHT}
+          </span>
         </div>
 
         <ClearCanvasDialog
@@ -250,6 +285,13 @@ export default function Editor() {
           open={clearOpen}
           onCancel={() => setClearOpen(false)}
           onConfirm={clearFeatures}
+        />
+
+        <IdCardDialog
+          locale={locale}
+          open={cardOpen}
+          portrait={portrait}
+          onClose={() => setCardOpen(false)}
         />
       </div>
     </main>

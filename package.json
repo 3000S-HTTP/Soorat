@@ -1,13 +1,14 @@
 {
-  "name": "face-witness",
-  "version": "1.0.0",
+  "name": "soorat",
+  "version": "2.0.0",
   "private": true,
-  "description": "Facial composite (identikit) studio — a retro Win95-style police-sketch editor built with Next.js, React and Konva.",
+  "description": "SOORAT — a retro Windows-95 portrait studio. Compose a 3:4 portrait from hundreds of independent features, add a body and outfit, and turn it into your own fictional collectible ID card.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "gen:bodies": "node scripts/gen-bodies.mjs"
   },
   "dependencies": {
     "konva": "^10.14.0",

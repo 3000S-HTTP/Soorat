@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "FACE WITNESS - COMPOSITE STUDIO",
+  title: "SOORAT — PORTRAIT STUDIO",
   description:
-    "Rebuild a face from memory. Assemble a police-sketch style facial composite from hundreds of independent facial features.",
+    "Build a 3:4 portrait from hundreds of independent features, add a body and outfit, then turn it into your own fictional collectible ID card.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

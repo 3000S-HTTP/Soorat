@@ -1,5 +1,7 @@
-// AUTO-GENERATED from the Face Witness client bundle (RetroEditor chunk).
-// Feature artwork: 383 vector parts across 13 categories.
+// AUTO-GENERATED from the reference client bundle (RetroEditor chunk), then
+// extended for SOORAT.
+// Feature artwork: 383 reference parts across 13 categories + 30 generated
+// upper-body/clothing parts in the `body` category.
 
 export type Asset = {
   id: string;
@@ -10,6 +12,7 @@ export type Asset = {
 };
 
 export type CategoryKey =
+  | "body"
   | "chin"
   | "eyes"
   | "nose"
@@ -28,6 +31,11 @@ export type Category = { key: CategoryKey; label: string; folder: string };
 
 /** Left-to-right order of the category strip and the category <select>. */
 export const CATEGORIES: Category[] = [
+  {
+    "key": "body",
+    "label": "Body",
+    "folder": "bodies"
+  },
   {
     "key": "chin",
     "label": "Chin",
@@ -97,6 +105,38 @@ export const CATEGORIES: Category[] = [
 
 /** Every selectable part. The keys are the canonical category keys. */
 export const CATALOG: Record<CategoryKey, Asset[]> = {
+  "body": [
+    { "id": "001", "src": "/identikit/bodies/001.svg" },
+    { "id": "002", "src": "/identikit/bodies/002.svg" },
+    { "id": "003", "src": "/identikit/bodies/003.svg" },
+    { "id": "004", "src": "/identikit/bodies/004.svg" },
+    { "id": "005", "src": "/identikit/bodies/005.svg" },
+    { "id": "006", "src": "/identikit/bodies/006.svg" },
+    { "id": "007", "src": "/identikit/bodies/007.svg" },
+    { "id": "008", "src": "/identikit/bodies/008.svg" },
+    { "id": "009", "src": "/identikit/bodies/009.svg" },
+    { "id": "010", "src": "/identikit/bodies/010.svg" },
+    { "id": "011", "src": "/identikit/bodies/011.svg" },
+    { "id": "012", "src": "/identikit/bodies/012.svg" },
+    { "id": "013", "src": "/identikit/bodies/013.svg" },
+    { "id": "014", "src": "/identikit/bodies/014.svg" },
+    { "id": "015", "src": "/identikit/bodies/015.svg" },
+    { "id": "016", "src": "/identikit/bodies/016.svg" },
+    { "id": "017", "src": "/identikit/bodies/017.svg" },
+    { "id": "018", "src": "/identikit/bodies/018.svg" },
+    { "id": "019", "src": "/identikit/bodies/019.svg" },
+    { "id": "020", "src": "/identikit/bodies/020.svg" },
+    { "id": "021", "src": "/identikit/bodies/021.svg" },
+    { "id": "022", "src": "/identikit/bodies/022.svg" },
+    { "id": "023", "src": "/identikit/bodies/023.svg" },
+    { "id": "024", "src": "/identikit/bodies/024.svg" },
+    { "id": "025", "src": "/identikit/bodies/025.svg" },
+    { "id": "026", "src": "/identikit/bodies/026.svg" },
+    { "id": "027", "src": "/identikit/bodies/027.svg" },
+    { "id": "028", "src": "/identikit/bodies/028.svg" },
+    { "id": "029", "src": "/identikit/bodies/029.svg" },
+    { "id": "030", "src": "/identikit/bodies/030.svg" }
+  ],
   "eyes": [
     {
       "id": "001",
@@ -2039,6 +2079,7 @@ export const CATALOG: Record<CategoryKey, Asset[]> = {
 
 /** Paint order (bottom to top) unless a part is currently selected. */
 export const Z_ORDER: CategoryKey[] = [
+  "body",
   "chin",
   "ears",
   "eyes",
@@ -2054,84 +2095,98 @@ export const Z_ORDER: CategoryKey[] = [
   "glasses"
 ];
 
-/** Default anchor (centre) of each category inside the 1000x1000 canvas. */
+/**
+ * Default anchor (centre) of each category inside the 900x1200 portrait canvas.
+ *
+ * The facial anchors are the reference square anchors mapped onto the portrait
+ * with `x' = x*0.8 + 50`, `y' = y*0.8 + 214` (see lib/catalog.ts). Saved
+ * compositions are migrated with the exact same transform.
+ */
 export const ANCHORS: Record<CategoryKey, { x: number; y: number }> = {
+  "body": {
+    "x": 450,
+    "y": 950
+  },
   "chin": {
-    "x": 500,
-    "y": 515
+    "x": 450,
+    "y": 626
   },
   "ears": {
-    "x": 500,
-    "y": 500
+    "x": 450,
+    "y": 614
   },
   "eyes": {
-    "x": 500,
-    "y": 430
+    "x": 450,
+    "y": 558
   },
   "eyebrows": {
-    "x": 500,
-    "y": 365
+    "x": 450,
+    "y": 506
   },
   "nose": {
-    "x": 500,
-    "y": 520
+    "x": 450,
+    "y": 630
   },
   "mouth": {
-    "x": 500,
-    "y": 650
+    "x": 450,
+    "y": 734
   },
   "hair": {
-    "x": 500,
-    "y": 245
+    "x": 450,
+    "y": 410
   },
   "facialHair": {
-    "x": 500,
-    "y": 690
+    "x": 450,
+    "y": 766
   },
   "beard": {
-    "x": 500,
-    "y": 700
+    "x": 450,
+    "y": 774
   },
   "mustache": {
-    "x": 500,
-    "y": 610
+    "x": 450,
+    "y": 702
   },
   "wrinkles": {
-    "x": 500,
-    "y": 535
+    "x": 450,
+    "y": 642
   },
   "details": {
-    "x": 500,
-    "y": 590
+    "x": 450,
+    "y": 686
   },
   "glasses": {
-    "x": 500,
-    "y": 435
+    "x": 450,
+    "y": 562
   }
 };
 
 /**
  * Base width in canvas units: each part's alpha-trimmed artwork is stretched to
  * this width preserving aspect ratio. Also its hit-box width.
+ *
+ * The facial widths are the reference widths scaled by the portrait factor 0.8.
  */
 export const BASE_WIDTH: Record<CategoryKey, number> = {
-  "chin": 420,
-  "ears": 520,
-  "eyes": 440,
-  "eyebrows": 430,
-  "nose": 170,
-  "mouth": 260,
-  "hair": 470,
-  "facialHair": 280,
-  "beard": 360,
-  "mustache": 300,
-  "wrinkles": 320,
-  "details": 240,
-  "glasses": 480
+  "body": 800,
+  "chin": 336,
+  "ears": 416,
+  "eyes": 352,
+  "eyebrows": 344,
+  "nose": 136,
+  "mouth": 208,
+  "hair": 376,
+  "facialHair": 224,
+  "beard": 288,
+  "mustache": 240,
+  "wrinkles": 256,
+  "details": 192,
+  "glasses": 384
 };
 
 export const CATEGORY_NAMES: { ru: Record<string, string>; zh: Record<string, string> } = {
   "ru": {
+    "body": "Тело",
     "chin": "Подбородок",
     "eyes": "Глаза",
     "nose": "Нос",
@@ -2147,6 +2202,7 @@ export const CATEGORY_NAMES: { ru: Record<string, string>; zh: Record<string, st
     "glasses": "Очки"
   },
   "zh": {
+    "body": "身体",
     "chin": "下巴",
     "eyes": "眼睛",
     "nose": "鼻子",
@@ -2178,7 +2234,7 @@ export const I18N = {
     "library": "LIBRARY",
     "adjustments": "ADJUSTMENTS",
     "featureSettings": "FEATURE SETTINGS",
-    "featureChoice": "CHOOSE FACIAL FEATURE",
+    "featureChoice": "CHOOSE FEATURE",
     "selectHint": "Select a feature to adjust it.",
     "size": "Size",
     "stretchX": "Horizontal stretch",
@@ -2190,7 +2246,7 @@ export const I18N = {
     "deleteAllFeatures": "Delete all elements",
     "clearCanvasShort": "ALL",
     "clearCanvasTitle": "Clear canvas",
-    "clearCanvasWindow": "FACE WITNESS — CLEAR CANVAS",
+    "clearCanvasWindow": "SOORAT — CLEAR CANVAS",
     "clearCanvasWarning": "Delete every element from the canvas? This cannot be undone.",
     "clearCanvasApprove": "CLEAR ALL",
     "clearCanvasCancel": "CANCEL",
@@ -2202,7 +2258,43 @@ export const I18N = {
     "off": "Off",
     "canvas": "Canvas",
     "exit": "Exit editor",
-    "featureLibrary": "Feature library"
+    "featureLibrary": "Feature library",
+    "idCard": "ID CARD",
+    "idCardWindow": "SOORAT — ID CARD",
+    "idCardHint": "Turn the current portrait into a collectible ID card.",
+    "idCardDetails": "CARD DETAILS",
+    "idCardPreview": "PREVIEW",
+    "cardName": "Name",
+    "cardNickname": "Display name",
+    "cardDob": "Date of birth",
+    "cardNumber": "Card number",
+    "cardIssued": "Issued",
+    "cardTagline": "Tagline",
+    "cardExport": "SAVE CARD",
+    "cardClose": "CLOSE",
+    "cardFictional": "Fictional novelty card",
+    "cardNamePlaceholder": "VERA SOLSTICE",
+    "cardNicknamePlaceholder": "VEE",
+    "cardDobPlaceholder": "01.01.1995",
+    "cardNumberPlaceholder": "SW-000-001",
+    "cardIssuedPlaceholder": "14.12.2026",
+    "cardTaglinePlaceholder": "Professional face in the crowd",
+    "cardExpires": "Expires",
+    "cardAddress": "Address",
+    "cardDescription": "Personal description",
+    "cardExtra": "Additional info",
+    "cardFictionalId": "FICTIONAL ID — NOT A GOVERNMENT ID",
+    "cardAuthority": "Continental ID Authority",
+    "cardTitle": "AMERICAN ID",
+    "idCardTemplate": "TEMPLATE",
+    "templateSoorat": "SOORAT novelty",
+    "templateClassic": "American · Classic",
+    "templateMinimal": "American · Minimal",
+    "templateVintage": "American · Vintage",
+    "cardExpiresPlaceholder": "14.12.2036",
+    "cardAddressPlaceholder": "1188 SUNSET BLVD, LOS ANGELES, CA",
+    "cardDescriptionPlaceholder": "5'10\" · BROWN HAIR · HAZEL EYES",
+    "cardExtraPlaceholder": "CLASS D · ORGAN DONOR"
   },
   "ru": {
     "file": "Файл",
@@ -2218,7 +2310,7 @@ export const I18N = {
     "library": "БИБЛИОТЕКА",
     "adjustments": "НАСТРОЙКИ",
     "featureSettings": "НАСТРОЙКИ ЧАСТИ ЛИЦА",
-    "featureChoice": "ВЫБОР ЧАСТИ ЛИЦА",
+    "featureChoice": "ВЫБОР ЭЛЕМЕНТА",
     "selectHint": "Выберите элемент для настройки.",
     "size": "Размер",
     "stretchX": "Расширение по горизонтали",
@@ -2230,7 +2322,7 @@ export const I18N = {
     "deleteAllFeatures": "Удалить все элементы",
     "clearCanvasShort": "ВСЁ",
     "clearCanvasTitle": "Очистить холст",
-    "clearCanvasWindow": "FACE WITNESS — ОЧИСТКА ХОЛСТА",
+    "clearCanvasWindow": "SOORAT — ОЧИСТКА ХОЛСТА",
     "clearCanvasWarning": "Удалить все элементы с холста? Это действие нельзя отменить.",
     "clearCanvasApprove": "ОЧИСТИТЬ",
     "clearCanvasCancel": "ОТМЕНА",
@@ -2242,7 +2334,43 @@ export const I18N = {
     "off": "Выкл.",
     "canvas": "Холст",
     "exit": "Выйти из редактора",
-    "featureLibrary": "Библиотека элементов"
+    "featureLibrary": "Библиотека элементов",
+    "idCard": "УДОСТОВЕРЕНИЕ",
+    "idCardWindow": "SOORAT — УДОСТОВЕРЕНИЕ",
+    "idCardHint": "Превратите текущий портрет в коллекционную карточку.",
+    "idCardDetails": "ДАННЫЕ КАРТОЧКИ",
+    "idCardPreview": "ПРОСМОТР",
+    "cardName": "Имя",
+    "cardNickname": "Отображаемое имя",
+    "cardDob": "Дата рождения",
+    "cardNumber": "Номер карточки",
+    "cardIssued": "Выдана",
+    "cardTagline": "Подпись",
+    "cardExport": "СОХРАНИТЬ",
+    "cardClose": "ЗАКРЫТЬ",
+    "cardFictional": "Вымышленная сувенирная карточка",
+    "cardNamePlaceholder": "ВЕРА СОЛСТИС",
+    "cardNicknamePlaceholder": "ВИ",
+    "cardDobPlaceholder": "01.01.1995",
+    "cardNumberPlaceholder": "SW-000-001",
+    "cardIssuedPlaceholder": "14.12.2026",
+    "cardTaglinePlaceholder": "Профессиональное лицо из толпы",
+    "cardExpires": "Действует до",
+    "cardAddress": "Адрес",
+    "cardDescription": "Личное описание",
+    "cardExtra": "Доп. сведения",
+    "cardFictionalId": "ФИКТИВНОЕ УДОСТОВЕРЕНИЕ — НЕ ГОСУДАРСТВЕННЫЙ ДОКУМЕНТ",
+    "cardAuthority": "Континентальное бюро ID",
+    "cardTitle": "AMERICAN ID",
+    "idCardTemplate": "ШАБЛОН",
+    "templateSoorat": "SOORAT сувенир",
+    "templateClassic": "Америка · Классика",
+    "templateMinimal": "Америка · Минимал",
+    "templateVintage": "Америка · Винтаж",
+    "cardExpiresPlaceholder": "14.12.2036",
+    "cardAddressPlaceholder": "1188 SUNSET BLVD, LOS ANGELES, CA",
+    "cardDescriptionPlaceholder": "178 СМ · КАШТАНОВЫЕ ВОЛОСЫ · КАРИЕ ГЛАЗА",
+    "cardExtraPlaceholder": "КАТЕГОРИЯ D · ДОНОР"
   },
   "zh": {
     "file": "文件",
@@ -2258,7 +2386,7 @@ export const I18N = {
     "library": "素材库",
     "adjustments": "调整",
     "featureSettings": "五官设置",
-    "featureChoice": "选择五官",
+    "featureChoice": "选择素材",
     "selectHint": "请选择要调整的素材。",
     "size": "大小",
     "stretchX": "水平拉伸",
@@ -2270,7 +2398,7 @@ export const I18N = {
     "deleteAllFeatures": "删除所有素材",
     "clearCanvasShort": "清空",
     "clearCanvasTitle": "清空画布",
-    "clearCanvasWindow": "FACE WITNESS — 清空画布",
+    "clearCanvasWindow": "SOORAT — 清空画布",
     "clearCanvasWarning": "要删除画布上的所有素材吗？此操作无法撤销。",
     "clearCanvasApprove": "全部清空",
     "clearCanvasCancel": "取消",
@@ -2282,6 +2410,42 @@ export const I18N = {
     "off": "关",
     "canvas": "画布",
     "exit": "退出编辑器",
-    "featureLibrary": "五官素材库"
+    "featureLibrary": "素材库",
+    "idCard": "证件卡",
+    "idCardWindow": "SOORAT — 证件卡",
+    "idCardHint": "把当前肖像变成一张收藏卡片。",
+    "idCardDetails": "卡片信息",
+    "idCardPreview": "预览",
+    "cardName": "姓名",
+    "cardNickname": "显示名",
+    "cardDob": "出生日期",
+    "cardNumber": "卡号",
+    "cardIssued": "签发日期",
+    "cardTagline": "个性签名",
+    "cardExport": "保存卡片",
+    "cardClose": "关闭",
+    "cardFictional": "虚构纪念卡",
+    "cardNamePlaceholder": "张 三",
+    "cardNicknamePlaceholder": "小张",
+    "cardDobPlaceholder": "01.01.1995",
+    "cardNumberPlaceholder": "SW-000-001",
+    "cardIssuedPlaceholder": "14.12.2026",
+    "cardTaglinePlaceholder": "人群中的专业面孔",
+    "cardExpires": "有效期至",
+    "cardAddress": "地址",
+    "cardDescription": "个人描述",
+    "cardExtra": "附加信息",
+    "cardFictionalId": "虚构证件 — 非政府签发证件",
+    "cardAuthority": "大陆身份管理局",
+    "cardTitle": "AMERICAN ID",
+    "idCardTemplate": "模板",
+    "templateSoorat": "SOORAT 纪念卡",
+    "templateClassic": "美式 · 经典",
+    "templateMinimal": "美式 · 极简",
+    "templateVintage": "美式 · 复古",
+    "cardExpiresPlaceholder": "14.12.2036",
+    "cardAddressPlaceholder": "1188 SUNSET BLVD, LOS ANGELES, CA",
+    "cardDescriptionPlaceholder": "178 CM · 棕发 · 褐色眼睛",
+    "cardExtraPlaceholder": "D 类 · 器官捐献者"
   }
 };

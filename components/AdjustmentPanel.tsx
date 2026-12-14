@@ -24,7 +24,7 @@ export default function AdjustmentPanel({
 }: Props) {
   const t = dictionary(locale);
   const disabled = !feature;
-  const anchor = feature ? ANCHORS[feature.category] : { x: 500, y: 500 };
+  const anchor = feature ? ANCHORS[feature.category] : { x: 450, y: 600 };
   const dx = feature ? feature.x - anchor.x : 0;
   const dy = feature ? feature.y - anchor.y : 0;
 

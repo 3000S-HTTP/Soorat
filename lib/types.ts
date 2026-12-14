@@ -4,13 +4,27 @@ export type Locale = "en" | "ru" | "zh";
 
 export type AccessLevel = "demo" | "full";
 
-/** One placed facial feature. */
+/** Editable text on the collectible ID card / AMERICAN ID. */
+export type IdCardFields = {
+  name: string;
+  nickname: string;
+  dob: string;
+  number: string;
+  issued: string;
+  expires: string;
+  tagline: string;
+  address: string;
+  description: string;
+  extra: string;
+};
+
+/** One placed part (facial feature or body/outfit). */
 export type Feature = {
   category: CategoryKey;
   assetId: string;
   /** Resolved artwork URL used by the canvas. */
   src: string;
-  /** Centre inside the 1000x1000 logical canvas. */
+  /** Centre inside the 900x1200 logical portrait canvas. */
   x: number;
   y: number;
   /** Uniform size multiplier. */

@@ -1,4 +1,4 @@
-/* FACE WITNESS — COMPOSITE STUDIO
+/* SOORAT — PORTRAIT STUDIO
    The block below is the reference editor stylesheet, reproduced verbatim
    (minified) so the chrome, bevels, breakpoints and mobile cascade match the
    original pixel for pixel. Only the next/font variable names were mapped to
@@ -164,3 +164,184 @@ body {
   border-color: #555 #fff #fff #555;
   padding: 2px 0 0 2px;
 }
+
+/* --- SOORAT branding ------------------------------------------------------- */
+.editor-app-icon svg,
+.idcard-button-icon svg,
+.idcard-app-icon svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.editor-toolbar .idcard-button {
+  min-width: 96px;
+}
+
+.idcard-button-icon {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  background: navy;
+  border: 1px solid #111;
+}
+
+/* --- ID card studio -------------------------------------------------------- */
+.idcard-window {
+  width: min(940px, 100%);
+  max-height: calc(100vh - 24px);
+  display: flex;
+  flex-direction: column;
+}
+
+.idcard-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
+  gap: 16px;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.idcard-section-label {
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+  margin-bottom: 8px;
+  color: #111;
+}
+
+.idcard-preview-frame {
+  padding: 8px;
+  background: #1b1b1b;
+  border: 2px solid #555;
+  border-color: #555 #fff #fff #555;
+  display: grid;
+  place-items: center;
+}
+
+.idcard-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  border-radius: 10px;
+}
+
+.idcard-preview-frame.is-portrait .idcard-canvas {
+  width: auto;
+  height: min(58vh, 560px);
+  max-width: 100%;
+}
+
+/* Template picker. */
+.idcard-templates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.idcard-template {
+  background: silver;
+  border: 2px solid #555;
+  border-color: #fff #555 #555 #fff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 6px 6px;
+  cursor: pointer;
+  color: #111;
+  text-align: center;
+}
+
+.idcard-template.is-active {
+  border-color: #555 #fff #fff #555;
+  background: #cfcfca;
+  outline: 1px dotted #111;
+  outline-offset: -5px;
+}
+
+.idcard-optional {
+  font-style: normal;
+  font-weight: 700;
+  color: #777;
+}
+
+.idcard-hint {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: #444;
+}
+
+.idcard-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.idcard-field {
+  display: grid;
+  gap: 3px;
+  font-weight: 700;
+}
+
+.idcard-field span {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.idcard-field input {
+  height: 30px;
+  padding: 0 7px;
+  border: 2px solid;
+  border-color: #555 #fff #fff #555;
+  border-radius: 0;
+  background: #fff;
+  color: #111;
+}
+
+.idcard-field input:focus-visible {
+  outline: 1px dotted #111;
+  outline-offset: 1px;
+}
+
+.idcard-actions {
+  padding: 0 14px 14px;
+}
+
+@media (max-width: 720px) {
+  .idcard-window {
+    width: 100%;
+    max-height: calc(100dvh - 12px);
+  }
+
+  .idcard-body {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
+  .idcard-field input {
+    height: 40px;
+  }
+
+  .idcard-actions button {
+    min-height: 44px;
+  }
+
+  /* Five-toothed toolbar: let it scroll instead of squeezing the labels. */
+  .editor-toolbar {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .editor-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .editor-toolbar .idcard-button {
+    min-width: 92px;
+  }
+}
+

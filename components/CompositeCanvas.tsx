@@ -11,7 +11,19 @@ import {
 } from "react";
 import { Group, Image as RKImage, Layer, Line, Rect, Stage, Text } from "react-konva";
 import type Konva from "konva";
-import { BASE_WIDTH, CANVAS_SIZE, Z_ORDER, type CategoryKey } from "@/lib/catalog";
+import {
+  ALWAYS_BEHIND,
+  BASE_WIDTH,
+  CANVAS_ASPECT,
+  CANVAS_BACKGROUND,
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  EXPORT_HEIGHT,
+  EXPORT_WIDTH,
+  PORTRAIT_FILENAME,
+  Z_ORDER,
+  type CategoryKey,
+} from "@/lib/catalog";
 import {
   containsPointAlpha,
   containsPointBox,
@@ -21,7 +33,12 @@ import {
 } from "@/lib/imageLoader";
 import type { Feature } from "@/lib/types";
 
-export type CompositeCanvasHandle = { exportPng: () => void };
+export type CompositeCanvasHandle = {
+  /** Download the finished portrait as a 3:4 PNG. */
+  exportPng: () => void;
+  /** The finished portrait as an offscreen canvas, chrome excluded. */
+  capturePortrait: () => HTMLCanvasElement | null;
+};
 
 type Props = {
   features: Partial<Record<CategoryKey, Feature>>;
@@ -35,10 +52,9 @@ type Props = {
   onApi?: (api: CompositeCanvasHandle) => void;
 };
 
-const MIN_STAGE = 220;
-const MOBILE_MIN_STAGE = 160;
-const MAX_STAGE = 760;
-const GRID_STOPS = [250, 500, 750];
+const MIN_STAGE = 200;
+const MOBILE_MIN_STAGE = 150;
+const MAX_STAGE = 720;
 
 function heightFor(category: CategoryKey, loaded: LoadedImage): number {
   const base = BASE_WIDTH[category];
@@ -109,14 +125,29 @@ function SelectionOutline({ feature }: { feature: Feature }) {
   );
 }
 
+const GRID_V = [CANVAS_WIDTH * 0.25, CANVAS_WIDTH * 0.5, CANVAS_WIDTH * 0.75];
+const GRID_H = [CANVAS_HEIGHT * 0.25, CANVAS_HEIGHT * 0.5, CANVAS_HEIGHT * 0.75];
+
+/**
+ * Categories that live on the always-behind layer (the body, with its neck,
+ * shoulders, torso and clothing) and those that live on the face layer above it.
+ * Keeping them in separate Konva layers means the body can never be raised above
+ * the face, no matter what is selected.
+ */
+const BEHIND_KEYS = Z_ORDER.filter((key) => ALWAYS_BEHIND.has(key));
+const FACE_KEYS = Z_ORDER.filter((key) => !ALWAYS_BEHIND.has(key));
+
 const CompositeCanvas = forwardRef<CompositeCanvasHandle, Props>(function CompositeCanvas(
   { features, activeCategory, selected, gridEnabled, onSelect, onMove, onScale, onApi },
   ref,
 ) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<Konva.Stage | null>(null);
+  const bodyLayerRef = useRef<Konva.Layer | null>(null);
+  const faceLayerRef = useRef<Konva.Layer | null>(null);
   const gridLayerRef = useRef<Konva.Layer | null>(null);
   const selectionLayerRef = useRef<Konva.Layer | null>(null);
+  const moveLayerRef = useRef<Konva.Layer | null>(null);
   const [size, setSize] = useState(640);
   const [isMobile, setIsMobile] = useState(false);
 
@@ -135,77 +166,103 @@ const CompositeCanvas = forwardRef<CompositeCanvasHandle, Props>(function Compos
     null,
   );
 
-  // Responsive stage sizing: square, fitting the available canvas well.
+  // Responsive stage sizing: keep the 3:4 frame inside the available box.
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
     const measure = () => {
       const mobile = window.matchMedia("(max-width: 720px)").matches;
       setIsMobile(mobile);
-      const available = mobile
-        ? el.clientWidth - 8
-        : Math.min(el.clientWidth - 36, el.clientHeight - 36);
-      setSize(Math.max(mobile ? MOBILE_MIN_STAGE : MIN_STAGE, Math.min(MAX_STAGE, available)));
+      const pad = mobile ? 8 : 40;
+      const availW = Math.max(80, el.clientWidth - pad);
+      let availH = el.clientHeight - pad;
+      if (mobile || !Number.isFinite(availH) || availH < 80) {
+        // The canvas panel is content-sized on narrow layouts.
+        availH = window.innerHeight * 0.62;
+      }
+      const fit = Math.min(availW, availH * CANVAS_ASPECT);
+      setSize(Math.max(mobile ? MOBILE_MIN_STAGE : MIN_STAGE, Math.min(MAX_STAGE, fit)));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
-  const scale = size / CANVAS_SIZE;
+  const scale = size / CANVAS_WIDTH;
+  const stageHeight = CANVAS_HEIGHT * scale;
 
+  /**
+   * Face parts, bottom-to-top. A selected face part is raised to the top of the
+   * *face* layer only — the body layer is a separate layer below and is never
+   * affected.
+   */
   const renderOrder = useMemo(() => {
-    if (selected && features[selected]) {
-      return [...Z_ORDER.filter((k) => k !== selected), selected];
+    if (selected && features[selected] && !ALWAYS_BEHIND.has(selected)) {
+      return [...FACE_KEYS.filter((k) => k !== selected), selected];
     }
-    return Z_ORDER;
+    return FACE_KEYS;
   }, [selected, features]);
+
+  const bodyFeatures = BEHIND_KEYS.map((key) => ({ key, feature: features[key] })).filter(
+    (entry): entry is { key: CategoryKey; feature: Feature } => Boolean(entry.feature),
+  );
 
   const selectedFeature = selected ? features[selected] ?? null : null;
   const activeFeature = features[activeCategory] ?? null;
 
-  const exportPng = useCallback(() => {
+  /** Rasterise the portrait at export resolution, excluding editor chrome. */
+  const renderPortrait = useCallback((): HTMLCanvasElement | null => {
     const stage = stageRef.current;
-    if (!stage) return;
-    gridLayerRef.current?.hide();
-    selectionLayerRef.current?.hide();
+    if (!stage) return null;
+    const hidden = [gridLayerRef.current, selectionLayerRef.current, moveLayerRef.current].filter(
+      (layer): layer is Konva.Layer => Boolean(layer?.isVisible()),
+    );
+    hidden.forEach((layer) => layer.hide());
     stage.draw();
-    const source = stage.toCanvas({ pixelRatio: CANVAS_SIZE / size });
-    gridLayerRef.current?.show();
-    selectionLayerRef.current?.show();
+    const source = stage.toCanvas({ pixelRatio: EXPORT_WIDTH / size });
+    hidden.forEach((layer) => layer.show());
     stage.draw();
 
-    // Konva floors the backing-buffer size (`Math.floor(width * pixelRatio)`),
-    // so for viewport widths whose scale factor is not binary-exact the export
-    // lands on 999px. Normalise onto an exact 1000x1000 document instead.
     const output = document.createElement("canvas");
-    output.width = CANVAS_SIZE;
-    output.height = CANVAS_SIZE;
+    output.width = EXPORT_WIDTH;
+    output.height = EXPORT_HEIGHT;
     const ctx = output.getContext("2d");
-    if (!ctx) return;
-    ctx.fillStyle = "#f1f1ee";
-    ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-    ctx.drawImage(source, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    if (!ctx) return null;
+    ctx.fillStyle = CANVAS_BACKGROUND;
+    ctx.fillRect(0, 0, output.width, output.height);
+    ctx.drawImage(source, 0, 0, output.width, output.height);
+    return output;
+  }, [size]);
 
-    output.toBlob((blob) => {
+  const exportPng = useCallback(() => {
+    const canvas = renderPortrait();
+    if (!canvas) return;
+    canvas.toBlob((blob) => {
       if (!blob) return;
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.download = "face-witness-composite.png";
+      link.download = PORTRAIT_FILENAME;
       link.href = url;
       document.body.appendChild(link);
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
     }, "image/png");
-  }, [size]);
+  }, [renderPortrait]);
 
-  useImperativeHandle(ref, () => ({ exportPng }), [exportPng]);
+  useImperativeHandle(ref, () => ({ exportPng, capturePortrait: renderPortrait }), [
+    exportPng,
+    renderPortrait,
+  ]);
 
   useEffect(() => {
-    onApi?.({ exportPng });
-  }, [exportPng, onApi]);
+    onApi?.({ exportPng, capturePortrait: renderPortrait });
+  }, [exportPng, renderPortrait, onApi]);
 
   const hitTest = useCallback(
     (touch: boolean, skipDeselect: boolean): CategoryKey | null => {
@@ -217,6 +274,7 @@ const CompositeCanvas = forwardRef<CompositeCanvasHandle, Props>(function Compos
 
       const candidates = [...renderOrder]
         .reverse()
+        .concat([...BEHIND_KEYS].reverse())
         .filter((key) => {
           const feature = features[key];
           if (!feature) return false;
@@ -225,12 +283,15 @@ const CompositeCanvas = forwardRef<CompositeCanvasHandle, Props>(function Compos
         });
 
       // Keep the active part clickable when its box (not necessarily its thin
-      // strokes) is under the cursor, so it can be re-grabbed easily.
+      // strokes) is under the cursor, so it can be re-grabbed easily. The body
+      // box is the whole canvas, so it is only offered *after* everything that
+      // is actually under the cursor.
       let ordered = candidates;
       if (!touch && activeFeature) {
         const loaded = getResolvedImage(activeFeature.src);
         if (loaded && containsPointBox(activeFeature, loaded, px, py)) {
-          ordered = [activeCategory, ...candidates.filter((k) => k !== activeCategory)];
+          const rest = candidates.filter((k) => k !== activeCategory);
+          ordered = ALWAYS_BEHIND.has(activeCategory) ? [...rest, activeCategory] : [activeCategory, ...rest];
         }
       }
 
@@ -340,18 +401,41 @@ const CompositeCanvas = forwardRef<CompositeCanvasHandle, Props>(function Compos
       <Stage
         ref={stageRef}
         width={size}
-        height={size}
+        height={stageHeight}
         className="composite-stage"
         onMouseDown={onMouseDown}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
       >
+        {/* Layer 1 — background paper. */}
         <Layer scaleX={scale} scaleY={scale}>
-          <Rect width={CANVAS_SIZE} height={CANVAS_SIZE} fill="#f1f1ee" />
+          <Rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill={CANVAS_BACKGROUND} />
         </Layer>
 
-        <Layer scaleX={scale} scaleY={scale}>
+        {/* Layer 2 — the body: neck, shoulders, torso and clothing. Always
+            behind everything else; selection can never reorder it. */}
+        <Layer ref={bodyLayerRef} scaleX={scale} scaleY={scale}>
+          {bodyFeatures.map(({ key, feature }) => (
+            <FeatureNode
+              key={`${key}-${feature.assetId}`}
+              feature={feature}
+              selected={selected === key}
+              onMove={onMove}
+              onInteractionStart={(e) => {
+                if (lastPress.current !== key) {
+                  e.target.stopDrag();
+                  return;
+                }
+                selectionLayerRef.current?.hide();
+              }}
+              onInteractionEnd={() => selectionLayerRef.current?.show()}
+            />
+          ))}
+        </Layer>
+
+        {/* Layer 3 — the face: every facial feature, drawn above the body. */}
+        <Layer ref={faceLayerRef} scaleX={scale} scaleY={scale}>
           {renderOrder.map((key) => {
             const feature = features[key];
             if (!feature) return null;
@@ -376,23 +460,29 @@ const CompositeCanvas = forwardRef<CompositeCanvasHandle, Props>(function Compos
           })}
         </Layer>
 
-        <Layer ref={gridLayerRef} scaleX={scale} scaleY={scale} visible={gridEnabled && !isMobile} listening={false}>
-          {GRID_STOPS.map((stop) => (
+        <Layer
+          ref={gridLayerRef}
+          scaleX={scale}
+          scaleY={scale}
+          visible={gridEnabled && !isMobile}
+          listening={false}
+        >
+          {GRID_V.map((stop) => (
             <Line
               key={`v-${stop}`}
-              points={[stop, 0, stop, CANVAS_SIZE]}
-              stroke={stop === 500 ? "#1544e8" : "#999"}
-              strokeWidth={stop === 500 ? 1.5 : 1}
-              opacity={stop === 500 ? 0.45 : 0.22}
+              points={[stop, 0, stop, CANVAS_HEIGHT]}
+              stroke={Math.abs(stop - CANVAS_WIDTH / 2) < 0.001 ? "#1544e8" : "#999"}
+              strokeWidth={Math.abs(stop - CANVAS_WIDTH / 2) < 0.001 ? 1.5 : 1}
+              opacity={Math.abs(stop - CANVAS_WIDTH / 2) < 0.001 ? 0.45 : 0.22}
             />
           ))}
-          {GRID_STOPS.map((stop) => (
+          {GRID_H.map((stop) => (
             <Line
               key={`h-${stop}`}
-              points={[0, stop, CANVAS_SIZE, stop]}
-              stroke={stop === 500 ? "#1544e8" : "#999"}
-              strokeWidth={stop === 500 ? 1.5 : 1}
-              opacity={stop === 500 ? 0.45 : 0.22}
+              points={[0, stop, CANVAS_WIDTH, stop]}
+              stroke={Math.abs(stop - CANVAS_HEIGHT / 2) < 0.001 ? "#1544e8" : "#999"}
+              strokeWidth={Math.abs(stop - CANVAS_HEIGHT / 2) < 0.001 ? 1.5 : 1}
+              opacity={Math.abs(stop - CANVAS_HEIGHT / 2) < 0.001 ? 0.45 : 0.22}
             />
           ))}
         </Layer>
@@ -402,7 +492,7 @@ const CompositeCanvas = forwardRef<CompositeCanvasHandle, Props>(function Compos
         </Layer>
 
         {isMobile && selectedFeature ? (
-          <Layer id="move-handle-layer" scaleX={scale} scaleY={scale}>
+          <Layer ref={moveLayerRef} id="move-handle-layer" scaleX={scale} scaleY={scale}>
             <Group
               x={selectedFeature.x + (BASE_WIDTH[selectedFeature.category] * selectedFeature.scale * selectedFeature.scaleX) / 2 + 72}
               y={selectedFeature.y - 72}
