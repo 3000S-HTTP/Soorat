@@ -408,14 +408,11 @@ const CompositeCanvas = forwardRef<CompositeCanvasHandle, Props>(function Compos
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
       >
-        {/* Layer 1 — background paper. */}
-        <Layer scaleX={scale} scaleY={scale}>
-          <Rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill={CANVAS_BACKGROUND} />
-        </Layer>
-
-        {/* Layer 2 — the body: neck, shoulders, torso and clothing. Always
-            behind everything else; selection can never reorder it. */}
+        {/* Layer 1 — background paper, then the body (neck, shoulders, torso
+            and clothing). The body is always behind everything else; selection
+            can never reorder it. */}
         <Layer ref={bodyLayerRef} scaleX={scale} scaleY={scale}>
+          <Rect width={CANVAS_WIDTH} height={CANVAS_HEIGHT} fill={CANVAS_BACKGROUND} />
           {bodyFeatures.map(({ key, feature }) => (
             <FeatureNode
               key={`${key}-${feature.assetId}`}
@@ -434,7 +431,7 @@ const CompositeCanvas = forwardRef<CompositeCanvasHandle, Props>(function Compos
           ))}
         </Layer>
 
-        {/* Layer 3 — the face: every facial feature, drawn above the body. */}
+        {/* Layer 2 — the face: every facial feature, drawn above the body. */}
         <Layer ref={faceLayerRef} scaleX={scale} scaleY={scale}>
           {renderOrder.map((key) => {
             const feature = features[key];
